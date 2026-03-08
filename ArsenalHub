@@ -1,0 +1,747 @@
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+task.wait(1)
+
+-- // Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local localPlayer = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local mouse = localPlayer:GetMouse()
+
+-- //////////////////////////
+-- // THEME
+-- //////////////////////////
+
+WindUI:AddTheme({
+    Name = "Arsenal Dark",
+    Accent = Color3.fromHex("#18181b"),
+    Background = Color3.fromHex("#101010"),
+    BackgroundTransparency = 0,
+    Outline = Color3.fromHex("#FFFFFF"),
+    Text = Color3.fromHex("#FFFFFF"),
+    Placeholder = Color3.fromHex("#7a7a7a"),
+    Button = Color3.fromHex("#52525b"),
+    Icon = Color3.fromHex("#a1a1aa"),
+    Hover = Color3.fromHex("#FFFFFF"),
+    WindowBackground = Color3.fromHex("101010"),
+    WindowShadow = Color3.fromHex("000000"),
+    DialogBackground = Color3.fromHex("#101010"),
+    DialogBackgroundTransparency = 0,
+    DialogTitle = Color3.fromHex("#FFFFFF"),
+    DialogContent = Color3.fromHex("#FFFFFF"),
+    DialogIcon = Color3.fromHex("#a1a1aa"),
+    WindowTopbarButtonIcon = Color3.fromHex("a1a1aa"),
+    WindowTopbarTitle = Color3.fromHex("FFFFFF"),
+    WindowTopbarAuthor = Color3.fromHex("FFFFFF"),
+    WindowTopbarIcon = Color3.fromHex("FFFFFF"),
+    TabBackground = Color3.fromHex("#FFFFFF"),
+    TabTitle = Color3.fromHex("#FFFFFF"),
+    TabIcon = Color3.fromHex("a1a1aa"),
+    ElementBackground = Color3.fromHex("#FFFFFF"),
+    ElementTitle = Color3.fromHex("#FFFFFF"),
+    ElementDesc = Color3.fromHex("#FFFFFF"),
+    ElementIcon = Color3.fromHex("#a1a1aa"),
+    PopupBackground = Color3.fromHex("#101010"),
+    PopupBackgroundTransparency = 0,
+    PopupTitle = Color3.fromHex("#FFFFFF"),
+    PopupContent = Color3.fromHex("#FFFFFF"),
+    PopupIcon = Color3.fromHex("#a1a1aa"),
+    Toggle = Color3.fromHex("#52525b"),
+    ToggleBar = Color3.fromHex("#FFFFFF"),
+    Checkbox = Color3.fromHex("#52525b"),
+    CheckboxIcon = Color3.fromHex("#FFFFFF"),
+    Slider = Color3.fromHex("#52525b"),
+    SliderThumb = Color3.fromHex("#FFFFFF"),
+})
+WindUI:SetTheme("Arsenal Dark")
+
+-- //////////////////////////
+-- // WINDOW
+-- //////////////////////////
+
+local Window = WindUI:CreateWindow({
+    Title = "Arsenal Hub Test",
+    Icon = "zap",
+    Author = "Nusa",
+    Resizable = true,
+    ShowCustomCursor = true,
+})
+
+local funnyDialogs = {
+    { title = "bro really opened this 💀", content = "you are cooked. absolutely cooked. good luck out there soldier." },
+    { title = "oh you cheating cheating??", content = "nah its okay its my game lmaooo" },
+    { title = "WARNING ⚠️", content = "this menu may cause extreme sweating, tea-bagging, and uncontrollable laughing at your enemies" },
+    { title = "hello there 👋", content = "ready to make everyone's life a nightmare? lets gooo" },
+    { title = "yo Nusa is that you?", content = "yeah its me. im built different." },
+    { title = "arsenal players rn:", content = "why is this guy flying and shooting through walls 😭😭😭" },
+}
+local chosen = funnyDialogs[math.random(1, #funnyDialogs)]
+Window:Dialog({
+    Icon = "zap",
+    Title = chosen.title,
+    Content = chosen.content,
+    Buttons = {
+        { Title = "Letsss gooo 🔥", Callback = function() end },
+        { Title = "nah im scared 😭", Callback = function() end },
+    },
+})
+
+-- //////////////////////////
+-- // TABS & SECTIONS
+-- //////////////////////////
+
+local MovementTab = Window:Tab({ Title = "Movement", Icon = "footprints" })
+MovementTab:Select()
+local CombatTab = Window:Tab({ Title = "Combat", Icon = "crosshair" })
+local ESPTab = Window:Tab({ Title = "ESP", Icon = "eye" })
+local MiscTab = Window:Tab({ Title = "Misc", Icon = "wrench" })
+
+local FlySection    = MovementTab:Section({ Title = "Flight",          Icon = "wind",           Opened = true  })
+local SpeedSection  = MovementTab:Section({ Title = "Speed",           Icon = "zap",            Opened = true  })
+local AimbotSection = CombatTab:Section({   Title = "Aimbot",          Icon = "crosshair",      Opened = true  })
+local SilentSection = CombatTab:Section({   Title = "Silent Aim",      Icon = "triangle-alert", Opened = true  })
+local ESPSection    = ESPTab:Section({      Title = "Visuals",         Icon = "eye",            Opened = true  })
+local MiscSection   = MiscTab:Section({     Title = "Other",           Icon = "wrench",         Opened = true  })
+
+-- //////////////////////////
+-- // WEAPON CLASSIFICATION
+-- //////////////////////////
+
+local weaponTypeTable = {
+    ["AK47"] = "Gun", ["M4A1"] = "Gun", ["Deagle"] = "Gun",
+    ["Shotgun"] = "Gun", ["AWP"] = "Gun", ["MP5"] = "Gun",
+    ["Minigun"] = "Gun", ["Flamethrower"] = "Gun",
+    ["GoldenKnife"] = "Melee", ["Knife"] = "Melee", ["Saber"] = "Melee",
+    ["Sword"] = "Melee", ["Bat"] = "Melee", ["Axe"] = "Melee",
+    ["Katana"] = "Melee", ["Crowbar"] = "Melee", ["Wrench"] = "Melee",
+    ["Chainsaw"] = "Melee", ["Scythe"] = "Melee", ["Hammer"] = "Melee",
+    ["Spear"] = "Melee", ["Dagger"] = "Melee",
+}
+
+local function isMeleeEquipped()
+    local char = localPlayer.Character
+    if not char then return false end
+    local tool = char:FindFirstChildOfClass("Tool")
+    if not tool then return false end
+    local classified = weaponTypeTable[tool.Name]
+    if classified == "Melee" then return true end
+    if classified == "Gun" then return false end
+    local hasAmmo = tool:FindFirstChild("Ammo") or tool:FindFirstChild("AmmoCount") or tool:FindFirstChild("MaxAmmo")
+    if hasAmmo then return false end
+    return true
+end
+
+-- //////////////////////////
+-- // FLY
+-- //////////////////////////
+
+local flyEnabled = false
+local flySpeed = 50
+local flyConn = nil
+
+local function stopFly()
+    flyEnabled = false
+    if flyConn then flyConn:Disconnect() flyConn = nil end
+    local char = localPlayer.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChild("Humanoid")
+    if hum then hum.PlatformStand = false end
+    if root then
+        local bv = root:FindFirstChild("FlyBV")
+        local bg = root:FindFirstChild("FlyBG")
+        if bv then bv:Destroy() end
+        if bg then bg:Destroy() end
+        root.AssemblyLinearVelocity = Vector3.zero
+    end
+end
+
+local function startFly()
+    stopFly()
+    flyEnabled = true
+    local char = localPlayer.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChild("Humanoid")
+    if not root or not hum then return end
+
+    hum.PlatformStand = true
+
+    local bv = Instance.new("BodyVelocity")
+    bv.Name = "FlyBV"
+    bv.Velocity = Vector3.zero
+    bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+    bv.Parent = root
+
+    local bg = Instance.new("BodyGyro")
+    bg.Name = "FlyBG"
+    bg.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
+    bg.P = 9e4
+    bg.D = 100
+    bg.CFrame = root.CFrame
+    bg.Parent = root
+
+    flyConn = RunService.Heartbeat:Connect(function()
+        if not flyEnabled then stopFly() return end
+        local c = localPlayer.Character
+        if not c then stopFly() return end
+        local r = c:FindFirstChild("HumanoidRootPart")
+        if not r then stopFly() return end
+        local fbv = r:FindFirstChild("FlyBV")
+        local fbg = r:FindFirstChild("FlyBG")
+        if not fbv or not fbg then stopFly() return end
+        local h = c:FindFirstChild("Humanoid")
+        if h then h.PlatformStand = true end
+
+        local dir = Vector3.zero
+        local cf = camera.CFrame
+
+        if UserInputService:IsKeyDown(Enum.KeyCode.W)         then dir += cf.LookVector  end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S)         then dir -= cf.LookVector  end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A)         then dir -= cf.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D)         then dir += cf.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space)     then dir += Vector3.yAxis  end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then dir -= Vector3.yAxis  end
+
+        if dir.Magnitude == 0 and h and h.MoveDirection.Magnitude > 0 then
+            dir = h.MoveDirection
+        end
+
+        if dir.Magnitude > 0 then
+            fbv.Velocity = dir.Unit * flySpeed
+        else
+            fbv.Velocity = fbv.Velocity * 0.7
+        end
+        fbg.CFrame = cf
+    end)
+end
+
+localPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    if flyEnabled then startFly() end
+end)
+
+FlySection:Toggle({
+    Title = "Fly",
+    Desc = "Joystick to move, Space/Shift for up/down",
+    Value = false,
+    Callback = function(state)
+        if state then startFly() else stopFly() end
+    end
+})
+
+FlySection:Slider({
+    Title = "Fly Speed",
+    Desc = "crank it up",
+    Step = 10,
+    Value = { Min = 10, Max = 500, Default = 50 },
+    Callback = function(value) flySpeed = value end
+})
+
+-- //////////////////////////
+-- // SPEED
+-- //////////////////////////
+
+local speedEnabled = false
+local speedValue = 50
+
+RunService.Heartbeat:Connect(function()
+    if not speedEnabled then return end
+    local char = localPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChild("Humanoid")
+    if hum then hum.WalkSpeed = speedValue end
+end)
+
+SpeedSection:Toggle({
+    Title = "Speed Hack",
+    Desc = "zoom zoom 💨",
+    Value = false,
+    Callback = function(state)
+        speedEnabled = state
+        if not state then
+            local char = localPlayer.Character
+            if char then
+                local hum = char:FindFirstChild("Humanoid")
+                if hum then hum.WalkSpeed = 16 end
+            end
+        end
+    end
+})
+
+SpeedSection:Slider({
+    Title = "Walk Speed",
+    Desc = "Default is 16",
+    Step = 1,
+    Value = { Min = 16, Max = 300, Default = 50 },
+    Callback = function(value) speedValue = value end
+})
+
+local infiniteJumpEnabled = false
+
+UserInputService.JumpRequest:Connect(function()
+    if not infiniteJumpEnabled then return end
+    local char = localPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChild("Humanoid")
+    if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+
+SpeedSection:Toggle({
+    Title = "Infinite Jump",
+    Desc = "gravity is a suggestion",
+    Value = false,
+    Callback = function(state) infiniteJumpEnabled = state end
+})
+
+-- //////////////////////////
+-- // VISIBILITY CHECK
+-- //////////////////////////
+
+local function isVisible(targetPart)
+    if not targetPart then return false end
+    local char = localPlayer.Character
+    if not char then return false end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+    local origin = hrp.Position
+    local direction = targetPart.Position - origin
+    local excluded = {char, targetPart.Parent}
+    for _, acc in ipairs(targetPart.Parent:GetChildren()) do
+        if acc:IsA("Accessory") then table.insert(excluded, acc) end
+    end
+    local raycastParams = RaycastParams.new()
+    raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+    raycastParams.FilterDescendantsInstances = excluded
+    local result = workspace:Raycast(origin, direction, raycastParams)
+    if not result then return true end
+    if result.Instance and result.Instance:IsDescendantOf(targetPart.Parent) then return true end
+    return false
+end
+
+-- //////////////////////////
+-- // AIMBOT
+-- //////////////////////////
+
+local aimbotEnabled   = false
+local aimbotSmoothing = 0.2
+local aimbotTeamCheck = true
+local aimbotFOV       = 200
+local wallCheck       = false
+local meleeCheck      = true
+local winCheck        = true
+
+local function getClosestPlayerAimbot()
+    local closest = nil
+    local closestDist = aimbotFOV
+    local center = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player == localPlayer then continue end
+        if aimbotTeamCheck and player.Team == localPlayer.Team then continue end
+        local char = player.Character
+        if not char then continue end
+        local head = char:FindFirstChild("Head")
+        local hum = char:FindFirstChild("Humanoid")
+        if not head or not hum or hum.Health <= 0 then continue end
+        local screenPos, onScreen = camera:WorldToViewportPoint(head.Position)
+        if not onScreen then continue end
+        if wallCheck and not isVisible(head) then continue end
+        local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+        if dist < closestDist then
+            closestDist = dist
+            closest = player
+        end
+    end
+    return closest
+end
+
+RunService.RenderStepped:Connect(function()
+    if not aimbotEnabled then return end
+    if meleeCheck and isMeleeEquipped() then return end
+    if winCheck then
+        local char = localPlayer.Character
+        local hum = char and char:FindFirstChild("Humanoid")
+        if not hum or hum.Health <= 0 then return end
+    end
+    local target = getClosestPlayerAimbot()
+    if not target or not target.Character then return end
+    local head = target.Character:FindFirstChild("Head")
+    if not head then return end
+    camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, head.Position), aimbotSmoothing)
+end)
+
+AimbotSection:Toggle({
+    Title = "Aimbot",
+    Desc = "smoothly locks camera to nearest target 🔒",
+    Value = false,
+    Callback = function(state) aimbotEnabled = state end
+})
+
+AimbotSection:Slider({
+    Title = "Smoothness",
+    Desc = "lower = smoother, higher = snappier",
+    Step = 0.01,
+    Value = { Min = 0.01, Max = 1, Default = 0.2 },
+    Callback = function(value) aimbotSmoothing = value end
+})
+
+AimbotSection:Slider({
+    Title = "FOV Range",
+    Desc = "how far it looks for targets",
+    Step = 10,
+    Value = { Min = 50, Max = 600, Default = 200 },
+    Callback = function(value) aimbotFOV = value end
+})
+
+AimbotSection:Toggle({
+    Title = "Team Check",
+    Desc = "won't lock onto teammates",
+    Value = false,
+    Callback = function(state) aimbotTeamCheck = state end
+})
+
+AimbotSection:Toggle({
+    Title = "Wall Check",
+    Desc = "only locks on visible targets",
+    Value = false,
+    Callback = function(state) wallCheck = state end
+})
+
+AimbotSection:Toggle({
+    Title = "Melee Check",
+    Desc = "disables on knife/melee weapons 🔪",
+    Value = true,
+    Callback = function(state) meleeCheck = state end
+})
+
+AimbotSection:Toggle({
+    Title = "Win Check",
+    Desc = "disables when round ends 🏆",
+    Value = true,
+    Callback = function(state) winCheck = state end
+})
+
+-- //////////////////////////
+-- // SILENT AIM
+-- // Hooks Arsenal's FireServer remotes directly
+-- //////////////////////////
+
+local silentAimEnabled = false
+local silentTeamCheck  = false
+
+local function getClosestPlayerSilent()
+    local maxDist = math.huge
+    local target  = nil
+    local aimRef  = camera.ViewportSize / 2
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player == localPlayer then continue end
+        if silentTeamCheck and player.TeamColor == localPlayer.TeamColor then continue end
+        local char = player.Character
+        if not char then continue end
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChild("Humanoid")
+        if not hrp or not hum or hum.Health <= 0 then continue end
+        local screenPos, onScreen = camera:WorldToViewportPoint(hrp.Position)
+        if not onScreen then continue end
+        local dist = (Vector2.new(screenPos.X, screenPos.Y) - aimRef).Magnitude
+        if dist < maxDist then
+            maxDist = dist
+            target  = player
+        end
+    end
+    return target
+end
+
+local function getHitbox(player)
+    if not player or not player.Character then return nil end
+    return player.Character:FindFirstChild("Hitbox")
+        or player.Character:FindFirstChild("HumanoidRootPart")
+end
+
+local OldNameCall
+OldNameCall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    local args   = {...}
+    local name   = tostring(self)
+
+    if not checkcaller() and silentAimEnabled and method == "FireServer" then
+        local target = getClosestPlayerSilent()
+        local hitbox = target and getHitbox(target)
+
+        if hitbox then
+            if name == "HitPart" then
+                args[1] = hitbox
+                return self.FireServer(self, unpack(args))
+
+            elseif name == "Trail" then
+                if type(args[1]) == "table" and type(args[1][5]) == "string" then
+                    args[1][6] = hitbox
+                    args[1][2] = hitbox.Position
+                end
+                return self.FireServer(self, unpack(args))
+
+            elseif name == "CreateProjectile" then
+                args[18] = hitbox
+                args[19] = hitbox.Position
+                args[17] = hitbox.Position
+                args[4]  = hitbox.CFrame
+                args[10] = hitbox.Position
+                args[3]  = hitbox.Position
+                return self.FireServer(self, unpack(args))
+
+            elseif name == "Fire" then
+                args[1] = hitbox.Position
+                return self.FireServer(self, unpack(args))
+
+            elseif name == "ReplicateProjectile" then
+                if type(args[1]) == "table" then
+                    args[1][3]  = hitbox.Position
+                    args[1][4]  = hitbox.Position
+                    args[1][10] = hitbox.Position
+                end
+                return self.FireServer(self, unpack(args))
+
+            elseif name == "RemoteEvent" then
+                if type(args[1]) == "table"
+                and args[1][1] == "createparticle"
+                and args[1][2] == "muzzle" then
+                    local gun = localPlayer.Character and localPlayer.Character:FindFirstChild("Gun")
+                    if gun and gun:FindFirstChild("Boop") then
+                        local weaponData = ReplicatedStorage.Weapons:FindFirstChild(gun.Boop.Value)
+                        if weaponData and weaponData:FindFirstChild("Melee") then
+                            local equippedVal = localPlayer.Character:FindFirstChild("EquippedTool")
+                            if equippedVal then
+                                local w = ReplicatedStorage.Weapons:FindFirstChild(equippedVal.Value)
+                                if w then
+                                    local knifeArgs1 = {
+                                        [1] = "createparticle",
+                                        [2] = "bullethole",
+                                        [3] = hitbox,
+                                        [4] = hitbox.Position,
+                                        [5] = Vector3.new(0, 0, 0),
+                                        [6] = ReplicatedStorage.Weapons:FindFirstChild(gun.Boop.Value),
+                                        [7] = false,
+                                        [8] = hitbox.Position,
+                                        [9] = true,
+                                        [12] = localPlayer,
+                                        [13] = 1
+                                    }
+                                    local knifeArgs = {
+                                        hitbox,
+                                        hitbox.Position,
+                                        w.Name,
+                                        1, 5, false, false, false, 1, false,
+                                        w.FireRate.Value,
+                                        w.ReloadTime.Value,
+                                        w.Ammo.Value,
+                                        w.StoredAmmo.Value,
+                                        w.Bullets.Value,
+                                        w.EquipTime.Value,
+                                        w.RecoilControl.Value,
+                                        w.Auto.Value,
+                                        w["Speed%"].Value,
+                                        ReplicatedStorage:WaitForChild("wkspc").DistributedTime.Value,
+                                        215, 1, false, true
+                                    }
+                                    ReplicatedStorage.Events.RemoteEvent:FireServer(knifeArgs1)
+                                    ReplicatedStorage.Events.HitPart:FireServer(unpack(knifeArgs))
+                                end
+                            end
+                        end
+                    end
+                end
+                return self.FireServer(self, unpack(args))
+            end
+        end
+    end
+
+    return OldNameCall(self, ...)
+end))
+
+SilentSection:Toggle({
+    Title = "Silent Aim",
+    Desc = "hooks FireServer remotes directly 🎯",
+    Value = false,
+    Callback = function(state) silentAimEnabled = state end
+})
+
+SilentSection:Toggle({
+    Title = "Team Check",
+    Desc = "won't snap to teammates",
+    Value = false,
+    Callback = function(state) silentTeamCheck = state end
+})
+
+-- //////////////////////////
+-- // ESP
+-- //////////////////////////
+
+local espEnabled    = false
+local showTeammates = false
+local showEnemies   = true
+local espObjects    = {}
+
+local function getTeamColor(player)
+    if player.Team then return player.Team.TeamColor.Color end
+    return Color3.fromRGB(255, 255, 255)
+end
+
+local function isTeammate(player)
+    return player.Team ~= nil and player.Team == localPlayer.Team
+end
+
+local function createESP(player)
+    if player == localPlayer then return end
+    if espObjects[player] then return end
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP_" .. player.Name
+    billboard.Size = UDim2.new(0, 120, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+
+    local nameLabel = Instance.new("TextLabel", billboard)
+    nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.TextStrokeTransparency = 0
+    nameLabel.TextScaled = true
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextColor3 = getTeamColor(player)
+
+    local healthLabel = Instance.new("TextLabel", billboard)
+    healthLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    healthLabel.Position = UDim2.new(0, 0, 0.5, 0)
+    healthLabel.BackgroundTransparency = 1
+    healthLabel.TextStrokeTransparency = 0
+    healthLabel.TextScaled = true
+    healthLabel.Font = Enum.Font.Gotham
+    healthLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+    espObjects[player] = { billboard = billboard, nameLabel = nameLabel, healthLabel = healthLabel }
+end
+
+local function removeESP(player)
+    if espObjects[player] then
+        if espObjects[player].billboard then espObjects[player].billboard:Destroy() end
+        espObjects[player] = nil
+    end
+end
+
+RunService.Heartbeat:Connect(function()
+    if not espEnabled then
+        for _, data in pairs(espObjects) do
+            if data.billboard then data.billboard.Parent = nil end
+        end
+        return
+    end
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player == localPlayer then continue end
+        if not espObjects[player] then createESP(player) end
+        local data = espObjects[player]
+        if not data then continue end
+        local char = player.Character
+        if not char then data.billboard.Parent = nil continue end
+        local head = char:FindFirstChild("Head")
+        local hum  = char:FindFirstChild("Humanoid")
+        if not head or not hum then data.billboard.Parent = nil continue end
+        local teammate = isTeammate(player)
+        if teammate and not showTeammates then data.billboard.Parent = nil continue end
+        if not teammate and not showEnemies then data.billboard.Parent = nil continue end
+        data.nameLabel.TextColor3 = getTeamColor(player)
+        data.healthLabel.Text = math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth) .. " HP"
+        data.billboard.Parent = head
+    end
+end)
+
+Players.PlayerAdded:Connect(function(p) if espEnabled then createESP(p) end end)
+Players.PlayerRemoving:Connect(function(p) removeESP(p) end)
+
+ESPSection:Toggle({
+    Title = "ESP",
+    Desc = "see everyone 👁️",
+    Value = false,
+    Callback = function(state)
+        espEnabled = state
+        if not state then
+            for _, data in pairs(espObjects) do
+                if data.billboard then data.billboard.Parent = nil end
+            end
+        end
+    end
+})
+
+ESPSection:Toggle({
+    Title = "Show Teammates",
+    Desc = "snitch on your own team",
+    Value = false,
+    Callback = function(state) showTeammates = state end
+})
+
+ESPSection:Toggle({
+    Title = "Show Enemies",
+    Desc = "walls? never heard of them",
+    Value = true,
+    Callback = function(state) showEnemies = state end
+})
+
+-- //////////////////////////
+-- // MISC
+-- //////////////////////////
+
+local noclipEnabled = false
+
+RunService.Stepped:Connect(function()
+    if not noclipEnabled then return end
+    local char = localPlayer.Character
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then part.CanCollide = false end
+    end
+end)
+
+MiscSection:Toggle({
+    Title = "Noclip",
+    Desc = "walk through everything 👻",
+    Value = false,
+    Callback = function(state) noclipEnabled = state end
+})
+
+local antiAfkEnabled = false
+local vu = game:GetService("VirtualUser")
+
+localPlayer.Idled:Connect(function()
+    if not antiAfkEnabled then return end
+    vu:Button2Down(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
+    task.wait(1)
+    vu:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
+end)
+
+MiscSection:Toggle({
+    Title = "Anti AFK",
+    Desc = "never get kicked",
+    Value = false,
+    Callback = function(state) antiAfkEnabled = state end
+})
+
+MiscSection:Button({
+    Title = "Rejoin",
+    Desc = "get me outta here 🚪",
+    Callback = function()
+        game:GetService("TeleportService"):Teleport(game.PlaceId, localPlayer)
+    end
+})
+
+MiscSection:Button({
+    Title = "Reset Character",
+    Desc = "kill yourself (in game 💀)",
+    Callback = function()
+        local char = localPlayer.Character
+        if char then
+            local hum = char:FindFirstChild("Humanoid")
+            if hum then hum.Health = 0 end
+        end
+    end
+})
